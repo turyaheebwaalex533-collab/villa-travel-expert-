@@ -1,0 +1,6 @@
+{
+  "name": "Villa Travel Expert",
+  "description": "European & global work visa sponsorship and loan-assisted job application tracker for Villa Travel Expert.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

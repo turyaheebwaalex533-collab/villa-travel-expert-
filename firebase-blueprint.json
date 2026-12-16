@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Villa Travel Expert applicant profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name of the applicant."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the applicant."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Applicant WhatsApp or contact phone number."
+        },
+        "preferredCountry": {
+          "type": "string",
+          "description": "Preferred destination country for work visa sponsorship."
+        },
+        "fcmToken": {
+          "type": "string",
+          "description": "Firebase Cloud Messaging device token for visa status and interview alerts."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether push notifications are enabled for the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "phone",
+        "preferredCountry",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisaApplication": {
+      "title": "VisaApplication",
+      "description": "A user's work visa sponsorship and loan-assisted job application.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the applicant."
+        },
+        "jobId": {
+          "type": "string",
+          "description": "Identifier of the selected job listing."
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Role title being applied for."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Sponsoring employer company name."
+        },
+        "country": {
+          "type": "string",
+          "description": "Target destination country."
+        },
+        "location": {
+          "type": "string",
+          "description": "City and country of the job."
+        },
+        "salaryRange": {
+          "type": "string",
+          "description": "Advertised monthly salary range."
+        },
+        "applicantName": {
+          "type": "string",
+          "description": "Full legal name of the applicant."
+        },
+        "applicantPhone": {
+          "type": "string",
+          "description": "Contact / WhatsApp phone number of the applicant."
+        },
+        "passportNumber": {
+          "type": "string",
+          "description": "Passport number if available, or empty string if pending."
+        },
+        "financingOption": {
+          "type": "string",
+          "enum": ["LOAN", "FULL_INPUT"],
+          "description": "Selected financing plan: LOAN (from 2M UGX / $500) or FULL_INPUT (8.5M UGX / $2000)."
+        },
+        "depositAmountUgx": {
+          "type": "integer",
+          "description": "Initial deposit commitment in UGX (2,000,000 to 8,500,000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "SUBMITTED",
+            "DOCUMENT_REVIEW",
+            "EMBASSY_PROCESSING",
+            "VISA_APPROVED",
+            "WITHDRAWN"
+          ],
+          "description": "Current visa sponsorship application stage."
+        },
+        "processingDays": {
+          "type": "integer",
+          "description": "Standard visa processing window in days (60)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional applicant details or experience notes."
+        },
+        "fullPhotoBase64": {
+          "type": "string",
+          "description": "Compressed Base64 JPEG of the applicant's full-body photo."
+        },
+        "passportPhotoBase64": {
+          "type": "string",
+          "description": "Compressed Base64 JPEG of the applicant's passport-size headshot."
+        },
+        "passportDetailsBase64": {
+          "type": "string",
+          "description": "Compressed Base64 JPEG of the applicant's passport bio-data details page."
+        },
+        "interviewSchedule": {
+          "type": "string",
+          "description": "Scheduled embassy or employer interview date, time, and location."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when application was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when application was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "jobId",
+        "jobTitle",
+        "companyName",
+        "country",
+        "location",
+        "salaryRange",
+        "applicantName",
+        "applicantPhone",
+        "passportNumber",
+        "financingOption",
+        "depositAmountUgx",
+        "status",
+        "processingDays",
+        "notes",
+        "fullPhotoBase64",
+        "passportPhotoBase64",
+        "passportDetailsBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Client direct Mobile Money payment submission linked to Villa Travel Expert official account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the payer."
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Associated VisaApplication document ID, or empty string for general deposit."
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Target role or deposit label."
+        },
+        "payerName": {
+          "type": "string",
+          "description": "Full name of the client making payment."
+        },
+        "payerPhone": {
+          "type": "string",
+          "description": "Mobile Money phone number used to send payment."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["MTN_MOMO", "AIRTEL_MONEY"],
+          "description": "Mobile Money network used."
+        },
+        "amountUgx": {
+          "type": "integer",
+          "description": "Payment amount in UGX (500,000 to 8,500,000)."
+        },
+        "recipientPhone": {
+          "type": "string",
+          "description": "Official Villa Travel Expert payment phone (+256776854853)."
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Official registered payee name (EDWARD VILLA LUKWAGO)."
+        },
+        "transactionRef": {
+          "type": "string",
+          "description": "Mobile Money transaction ID / reference from confirmation SMS."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_VERIFICATION", "VERIFIED", "CANCELLED"],
+          "description": "Payment verification status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when payment was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when payment was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "applicationId",
+        "jobTitle",
+        "payerName",
+        "payerPhone",
+        "paymentMethod",
+        "amountUgx",
+        "recipientPhone",
+        "recipientName",
+        "transactionRef",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores authenticated applicant profile metadata."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/VisaApplication"
+      },
+      "description": "Stores visa sponsorship and job loan applications scoped to the authenticated user."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentRecord"
+      },
+      "description": "Stores direct Mobile Money payment submissions scoped to the authenticated user."
+    }
+  }
+}

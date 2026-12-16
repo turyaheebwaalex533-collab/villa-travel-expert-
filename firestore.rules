@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 150 &&
+             data.phone is string &&
+             data.phone.size() <= 30 &&
+             data.preferredCountry is string &&
+             data.preferredCountry.size() <= 60 &&
+             (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool);
+    }
+
+    function isValidVisaApplication(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.jobId is string &&
+             data.jobId.size() >= 1 &&
+             data.jobId.size() <= 64 &&
+             data.jobTitle is string &&
+             data.jobTitle.size() >= 1 &&
+             data.jobTitle.size() <= 120 &&
+             data.companyName is string &&
+             data.companyName.size() >= 1 &&
+             data.companyName.size() <= 120 &&
+             data.country is string &&
+             data.country.size() >= 1 &&
+             data.country.size() <= 60 &&
+             data.location is string &&
+             data.location.size() >= 1 &&
+             data.location.size() <= 120 &&
+             data.salaryRange is string &&
+             data.salaryRange.size() >= 1 &&
+             data.salaryRange.size() <= 80 &&
+             data.applicantName is string &&
+             data.applicantName.size() >= 2 &&
+             data.applicantName.size() <= 100 &&
+             data.applicantPhone is string &&
+             data.applicantPhone.size() >= 6 &&
+             data.applicantPhone.size() <= 30 &&
+             data.passportNumber is string &&
+             data.passportNumber.size() <= 30 &&
+             data.financingOption in ['LOAN', 'FULL_INPUT'] &&
+             data.depositAmountUgx is int &&
+             data.depositAmountUgx >= 2000000 &&
+             data.depositAmountUgx <= 8500000 &&
+             data.status in ['SUBMITTED', 'DOCUMENT_REVIEW', 'EMBASSY_PROCESSING', 'VISA_APPROVED', 'WITHDRAWN'] &&
+             data.processingDays is int &&
+             data.processingDays == 60 &&
+             data.notes is string &&
+             data.notes.size() <= 500 &&
+             (!('fullPhotoBase64' in data) || (data.fullPhotoBase64 is string && data.fullPhotoBase64.size() <= 220000)) &&
+             (!('passportPhotoBase64' in data) || (data.passportPhotoBase64 is string && data.passportPhotoBase64.size() <= 220000)) &&
+             (!('passportDetailsBase64' in data) || (data.passportDetailsBase64 is string && data.passportDetailsBase64.size() <= 220000)) &&
+             (!('interviewSchedule' in data) || (data.interviewSchedule is string && data.interviewSchedule.size() <= 200));
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.applicationId is string &&
+             data.applicationId.size() <= 128 &&
+             data.jobTitle is string &&
+             data.jobTitle.size() >= 1 &&
+             data.jobTitle.size() <= 120 &&
+             data.payerName is string &&
+             data.payerName.size() >= 2 &&
+             data.payerName.size() <= 100 &&
+             data.payerPhone is string &&
+             data.payerPhone.size() >= 6 &&
+             data.payerPhone.size() <= 30 &&
+             data.paymentMethod in ['MTN_MOMO', 'AIRTEL_MONEY'] &&
+             data.amountUgx is int &&
+             data.amountUgx >= 500000 &&
+             data.amountUgx <= 8500000 &&
+             data.recipientPhone is string &&
+             data.recipientPhone == '+256776854853' &&
+             data.recipientName is string &&
+             data.recipientName == 'EDWARD VILLA LUKWAGO' &&
+             data.transactionRef is string &&
+             data.transactionRef.size() >= 4 &&
+             data.transactionRef.size() <= 64 &&
+             data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'CANCELLED'];
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'phone',
+                         'preferredCountry', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'phone',
+                         'preferredCountry', 'fcmToken', 'notificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidUserProfile(incoming()) &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'phone', 'preferredCountry',
+                         'fcmToken', 'notificationsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /applications/{applicationId} {
+        allow get: if isSignedIn() &&
+                      isValidId(userId) &&
+                      isValidId(applicationId) &&
+                      request.auth.uid == userId;
+
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(applicationId) &&
+                         request.auth.uid == userId &&
+                         incoming().status == 'SUBMITTED' &&
+                         incoming().keys().hasAll([
+                           'userId', 'jobId', 'jobTitle', 'companyName', 'country',
+                           'location', 'salaryRange', 'applicantName', 'applicantPhone',
+                           'passportNumber', 'financingOption', 'depositAmountUgx',
+                           'status', 'processingDays', 'notes',
+                           'fullPhotoBase64', 'passportPhotoBase64', 'passportDetailsBase64',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'jobId', 'jobTitle', 'companyName', 'country',
+                           'location', 'salaryRange', 'applicantName', 'applicantPhone',
+                           'passportNumber', 'financingOption', 'depositAmountUgx',
+                           'status', 'processingDays', 'notes',
+                           'fullPhotoBase64', 'passportPhotoBase64', 'passportDetailsBase64',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().fullPhotoBase64 is string &&
+                         incoming().fullPhotoBase64.size() >= 20 &&
+                         incoming().passportPhotoBase64 is string &&
+                         incoming().passportPhotoBase64.size() >= 20 &&
+                         incoming().passportDetailsBase64 is string &&
+                         incoming().passportDetailsBase64.size() >= 20 &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidVisaApplication(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidVisaApplication(incoming()) &&
+                         isValidId(userId) &&
+                         isValidId(applicationId) &&
+                         request.auth.uid == userId &&
+                         existing().status in ['SUBMITTED', 'DOCUMENT_REVIEW', 'EMBASSY_PROCESSING'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().jobId == existing().jobId &&
+                         incoming().jobTitle == existing().jobTitle &&
+                         incoming().companyName == existing().companyName &&
+                         incoming().country == existing().country &&
+                         incoming().location == existing().location &&
+                         incoming().salaryRange == existing().salaryRange &&
+                         incoming().processingDays == existing().processingDays &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         (
+                           (
+                             incoming().status == existing().status &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'applicantName', 'applicantPhone', 'passportNumber',
+                               'financingOption', 'depositAmountUgx', 'notes',
+                               'fullPhotoBase64', 'passportPhotoBase64', 'passportDetailsBase64',
+                               'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             incoming().status == 'WITHDRAWN' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'notes', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(applicationId) &&
+                         request.auth.uid == userId;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isSignedIn() &&
+                      isValidId(userId) &&
+                      isValidId(paymentId) &&
+                      request.auth.uid == userId;
+
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(paymentId) &&
+                         request.auth.uid == userId &&
+                         incoming().status == 'PENDING_VERIFICATION' &&
+                         incoming().keys().hasAll([
+                           'userId', 'applicationId', 'jobTitle', 'payerName', 'payerPhone',
+                           'paymentMethod', 'amountUgx', 'recipientPhone', 'recipientName',
+                           'transactionRef', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'applicationId', 'jobTitle', 'payerName', 'payerPhone',
+                           'paymentMethod', 'amountUgx', 'recipientPhone', 'recipientName',
+                           'transactionRef', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidPaymentRecord(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidPaymentRecord(incoming()) &&
+                         isValidId(userId) &&
+                         isValidId(paymentId) &&
+                         request.auth.uid == userId &&
+                         existing().status == 'PENDING_VERIFICATION' &&
+                         incoming().userId == existing().userId &&
+                         incoming().applicationId == existing().applicationId &&
+                         incoming().jobTitle == existing().jobTitle &&
+                         incoming().amountUgx == existing().amountUgx &&
+                         incoming().recipientPhone == existing().recipientPhone &&
+                         incoming().recipientName == existing().recipientName &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         (
+                           (
+                             incoming().status == existing().status &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'payerPhone', 'paymentMethod', 'transactionRef', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             incoming().status == 'CANCELLED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(paymentId) &&
+                         request.auth.uid == userId;
+      }
+    }
+  }
+}

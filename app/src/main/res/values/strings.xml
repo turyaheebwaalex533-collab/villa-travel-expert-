@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Villa Travel Expert</string>
+    <string name="brand_tagline">Work Visa Sponsorship &amp; Loan Desk</string>
+    <string name="offline_title">Internet Connection Required</string>
+    <string name="offline_subtitle">Villa Travel Expert requires an active internet connection to protect your account, sync live visa sponsorship slots, and track your 60-day application status.</string>
+    <string name="action_retry_connection">Retry Connection</string>
+    <string name="action_apply_now_call">Apply Now (+256776854853)</string>
+    <string name="action_whatsapp">WhatsApp Advisor</string>
+    <string name="payment_account_name">EDWARD VILLA LUKWAGO</string>
+    <string name="payment_account_phone">+256776854853</string>
+</resources>
